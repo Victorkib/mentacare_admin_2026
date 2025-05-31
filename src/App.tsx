@@ -20,6 +20,15 @@ import ClientsPage from './pages/Clients/page';
 import ClientProfile from './pages/Clients/[id]/page';
 import ProfessionalPage from './pages/Professional/page';
 import ProfessionalApplicationPage from './pages/Professional/[id]/page';
+import PatientsPage from './pages/patients/Index';
+import PatientHistory from './pages/patients/ViewHistory';
+import TherapistAssignment from './pages/patients/AssignTherapist';
+import PatientFlagging from './pages/patients/FlagPatient';
+import PatientDocuments from './pages/patients/Documents';
+import TherapistManagementPage from './pages/therapists';
+import PatientAssignmentPage from './pages/therapists/assign-patients';
+import TherapistPerformanceDashboard from './pages/therapists/performance';
+import TherapistWeeklyCalendar from './pages/therapists/availability';
 
 function App() {
   const [loading, setLoading] = useState<boolean>(true);
@@ -65,6 +74,22 @@ function App() {
         <Route path="/clients/:id"
           element={<ClientProfile />}
         />
+        <Route path="/patients" element={<PatientsPage />} />
+        <Route path="/patients/:id/history" element={<PatientHistory />} />
+
+        <Route path="/patients/assign-therapist" element={<TherapistAssignment />} />
+
+        <Route path="/patients/flag" element={<PatientFlagging />} />
+
+        <Route path="/patients/documents" element={<PatientDocuments />} />
+
+        <Route path="/therapists" element={<TherapistManagementPage />} />
+        <Route path="/therapists/assign-patients" element={<PatientAssignmentPage />} />
+        <Route path="/therapists/performance" element={<TherapistPerformanceDashboard />} />
+        <Route path="/therapists/credentials" element={<TherapistManagementPage />} />
+        <Route path="/therapists/credentials/:id" element={<ProfessionalApplicationPage />} />
+        <Route path="/therapists/availability" element={<TherapistWeeklyCalendar />} />
+
         <Route
           path="/calendar"
           element={
