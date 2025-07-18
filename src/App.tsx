@@ -29,6 +29,8 @@ import TherapistManagementPage from './pages/therapists';
 import PatientAssignmentPage from './pages/therapists/assign-patients';
 import TherapistPerformanceDashboard from './pages/therapists/performance';
 import TherapistWeeklyCalendar from './pages/therapists/availability';
+import SessionsDashboard from '@/pages/sessions';
+import SessionNotesDocumentsPage from '@/pages/sessions/notes.tsx';
 
 function App() {
   const [loading, setLoading] = useState<boolean>(true);
@@ -76,11 +78,8 @@ function App() {
         />
         <Route path="/patients" element={<PatientsPage />} />
         <Route path="/patients/:id/history" element={<PatientHistory />} />
-
         <Route path="/patients/assign-therapist" element={<TherapistAssignment />} />
-
         <Route path="/patients/flag" element={<PatientFlagging />} />
-
         <Route path="/patients/documents" element={<PatientDocuments />} />
 
         <Route path="/therapists" element={<TherapistManagementPage />} />
@@ -89,6 +88,9 @@ function App() {
         <Route path="/therapists/credentials" element={<TherapistManagementPage />} />
         <Route path="/therapists/credentials/:id" element={<ProfessionalApplicationPage />} />
         <Route path="/therapists/availability" element={<TherapistWeeklyCalendar />} />
+
+        <Route path="/sessions" element={<SessionsDashboard />} />
+        <Route path="/sessions/notes" element={<SessionNotesDocumentsPage />} />
 
         <Route
           path="/calendar"
@@ -108,33 +110,33 @@ function App() {
             </>
           }
         />
-        <Route
-          path="/forms/form-elements"
-          element={
-            <>
-              <PageTitle title="Form Elements | SerenityAI " />
-              <FormElements />
-            </>
-          }
-        />
-        <Route
-          path="/forms/form-layout"
-          element={
-            <>
-              <PageTitle title="Form Layout | SerenityAI " />
-              <FormLayout />
-            </>
-          }
-        />
-        <Route
-          path="/tables"
-          element={
-            <>
-              <PageTitle title="Tables | SerenityAI " />
-              <Tables />
-            </>
-          }
-        />
+        {/*<Route*/}
+        {/*  path="/forms/form-elements"*/}
+        {/*  element={*/}
+        {/*    <>*/}
+        {/*      <PageTitle title="Form Elements | SerenityAI " />*/}
+        {/*      <FormElements />*/}
+        {/*    </>*/}
+        {/*  }*/}
+        {/*/>*/}
+        {/*<Route*/}
+        {/*  path="/forms/form-layout"*/}
+        {/*  element={*/}
+        {/*    <>*/}
+        {/*      <PageTitle title="Form Layout | SerenityAI " />*/}
+        {/*      <FormLayout />*/}
+        {/*    </>*/}
+        {/*  }*/}
+        {/*/>*/}
+        {/*<Route*/}
+        {/*  path="/tables"*/}
+        {/*  element={*/}
+        {/*    <>*/}
+        {/*      <PageTitle title="Tables | SerenityAI " />*/}
+        {/*      <Tables />*/}
+        {/*    </>*/}
+        {/*  }*/}
+        {/*/>*/}
         <Route
           path="/settings"
           element={
@@ -144,33 +146,33 @@ function App() {
             </>
           }
         />
-        <Route
-          path="/chart"
-          element={
-            <>
-              <PageTitle title="Basic Chart | SerenityAI " />
-              <Chart />
-            </>
-          }
-        />
-        <Route
-          path="/ui/alerts"
-          element={
-            <>
-              <PageTitle title="Alerts | SerenityAI " />
-              <Alerts />
-            </>
-          }
-        />
-        <Route
-          path="/ui/buttons"
-          element={
-            <>
-              <PageTitle title="Buttons | SerenityAI " />
-              <Buttons />
-            </>
-          }
-        />
+        {/*<Route*/}
+        {/*  path="/chart"*/}
+        {/*  element={*/}
+        {/*    <>*/}
+        {/*      <PageTitle title="Basic Chart | SerenityAI " />*/}
+        {/*      <Chart />*/}
+        {/*    </>*/}
+        {/*  }*/}
+        {/*/>*/}
+        {/*<Route*/}
+        {/*  path="/ui/alerts"*/}
+        {/*  element={*/}
+        {/*    <>*/}
+        {/*      <PageTitle title="Alerts | SerenityAI " />*/}
+        {/*      <Alerts />*/}
+        {/*    </>*/}
+        {/*  }*/}
+        {/*/>*/}
+        {/*<Route*/}
+        {/*  path="/ui/buttons"*/}
+        {/*  element={*/}
+        {/*    <>*/}
+        {/*      <PageTitle title="Buttons | SerenityAI " />*/}
+        {/*      <Buttons />*/}
+        {/*    </>*/}
+        {/*  }*/}
+        {/*/>*/}
         <Route
           path="/auth/signin"
           element={

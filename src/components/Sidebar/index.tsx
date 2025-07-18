@@ -90,7 +90,12 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
           label: 'Sessions',
           icon: Calendar,
           activeCondition: (pathname) => pathname.includes('sessions'),
-          subItems: [],
+          subItems: [
+            { label: 'Schedule & Calendar View', path: '/sessions' },
+            { label: 'Session Notes & Documents', path: '/sessions/notes' },
+            { label: 'Missed / Rescheduled Alerts', path: '/sessions/alerts' },
+            { label: 'Progress Tracking', path: '/sessions/progress' },
+          ],
         },
         {
           label: 'Reports & Analytics',

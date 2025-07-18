@@ -4,6 +4,7 @@ import ReactApexChart from 'react-apexcharts';
 import { Users, Calendar, AlertTriangle, MessageSquare, UserCheck, FileText } from 'lucide-react';
 import TableOne from '../../components/Tables/TableOne';
 import CardDataStats from '../../components/CardDataStats';
+import WelcomeBanner from '@/components/Dashboard/WelcomeBanner.tsx';
 
 // Types
 interface StatsCardData {
@@ -282,6 +283,9 @@ const Dashboard: React.FC = () => {
 
   return (
     <>
+      <div className="mb-6">
+        <WelcomeBanner />
+      </div>
       {/* Stats Cards */}
       {renderStatsGrid()}
 
