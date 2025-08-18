@@ -1,25 +1,21 @@
-import { useEffect, useState } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+'use client';
 
-import Loader from './common/Loader';
+import { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Route, Routes } from 'react-router-dom';
+import SignIn from './pages/Authentication/SignIn'; // Corrected path
 import PageTitle from './components/PageTitle';
-import SignIn from './pages/Authentication/SignIn';
-import SignUp from './pages/Authentication/SignUp';
-import Calendar from './pages/Calendar';
-import Chart from './pages/Chart';
-import ECommerce from './pages/Dashboard/ECommerce';
-import FormElements from './pages/Form/FormElements';
-import FormLayout from './pages/Form/FormLayout';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
-import Tables from './pages/Tables';
-import Alerts from './pages/UiElements/Alerts';
-import Buttons from './pages/UiElements/Buttons';
-import DefaultLayout from './layout/DefaultLayout';
-import ClientsPage from './pages/Clients/page';
-import ClientProfile from './pages/Clients/[id]/page';
+import Calendar from './pages/Calendar';
+import AdminSettings from './pages/Admin/AdminSettings';
+import { useGetMeQuery } from './services/api'; // Import the new hook
+import { setCredentials } from './features/auth/authSlice'; // Import setCredentials
+import ProtectedRoute from './pages/Authentication/ProtectedRoute';
 import ProfessionalPage from './pages/Professional/page';
 import ProfessionalApplicationPage from './pages/Professional/[id]/page';
+import ClientsPage from './pages/Clients/page';
+import ClientProfile from './pages/Clients/[id]/page';
 import PatientsPage from './pages/patients/Index';
 import PatientHistory from './pages/patients/ViewHistory';
 import TherapistAssignment from './pages/patients/AssignTherapist';
@@ -29,150 +25,41 @@ import TherapistManagementPage from './pages/therapists';
 import PatientAssignmentPage from './pages/therapists/assign-patients';
 import TherapistPerformanceDashboard from './pages/therapists/performance';
 import TherapistWeeklyCalendar from './pages/therapists/availability';
-import SessionsDashboard from '@/pages/sessions';
-import SessionNotesDocumentsPage from '@/pages/sessions/notes.tsx';
+import SessionsDashboard from './pages/sessions/Index';
+import SessionNotesDocumentsPage from './pages/sessions/notes';
+import Loader from './common/Loader';
+import DefaultLayout from './layout/DefaultLayout';
+import Dashboard from './pages/Dashboard/ECommerce';
 
 function App() {
-  const [loading, setLoading] = useState<boolean>(true);
-  const { pathname } = useLocation();
+  const dispatch = useDispatch();
+  const {
+    data: userInfo,
+    isLoading: isMeLoading,
+    isSuccess: isMeSuccess,
+    isError: isMeError,
+  } = useGetMeQuery(undefined, {
+    // Skip fetching if already authenticated, or if we're on the sign-in page
+    skip:
+      useSelector((state: any) => state.auth.isAuthenticated) ||
+      window.location.pathname.includes('/auth/signin'),
+  });
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    if (isMeSuccess && userInfo) {
+      dispatch(setCredentials(userInfo));
+    }
+  }, [isMeSuccess, userInfo, dispatch]);
 
-  useEffect(() => {
-    setTimeout(() => setLoading(false), 1000);
-  }, []);
+  // Determine overall loading state
+  const isLoading = isMeLoading;
 
-  return loading ? (
+  return isLoading ? (
     <Loader />
   ) : (
     <DefaultLayout>
       <Routes>
-        <Route
-          index
-          element={
-            <>
-              <PageTitle title="Serenity Care Dashboard" />
-              <ECommerce />
-            </>
-          }
-        />
-        {/* Add new Professional route */}
-        <Route
-          path="/professionals"
-          element={<ProfessionalPage />}
-        />
-        {/* Add new Professional route */}
-        <Route
-          path="/professionals/:id"
-          element={<ProfessionalApplicationPage />}
-        />
-        {/* Add new Clients route */}
-        <Route
-          path="/clients"
-          element={<ClientsPage />}
-        />
-        <Route path="/clients/:id"
-          element={<ClientProfile />}
-        />
-        <Route path="/patients" element={<PatientsPage />} />
-        <Route path="/patients/:id/history" element={<PatientHistory />} />
-        <Route path="/patients/assign-therapist" element={<TherapistAssignment />} />
-        <Route path="/patients/flag" element={<PatientFlagging />} />
-        <Route path="/patients/documents" element={<PatientDocuments />} />
-
-        <Route path="/therapists" element={<TherapistManagementPage />} />
-        <Route path="/therapists/assign-patients" element={<PatientAssignmentPage />} />
-        <Route path="/therapists/performance" element={<TherapistPerformanceDashboard />} />
-        <Route path="/therapists/credentials" element={<TherapistManagementPage />} />
-        <Route path="/therapists/credentials/:id" element={<ProfessionalApplicationPage />} />
-        <Route path="/therapists/availability" element={<TherapistWeeklyCalendar />} />
-
-        <Route path="/sessions" element={<SessionsDashboard />} />
-        <Route path="/sessions/notes" element={<SessionNotesDocumentsPage />} />
-
-        <Route
-          path="/calendar"
-          element={
-            <>
-              <PageTitle title="Calendar | SerenityAI" />
-              <Calendar />
-            </>
-          }
-        />
-        <Route
-          path="/profile"
-          element={
-            <>
-              <PageTitle title="Profile | SerenityAI " />
-              <Profile />
-            </>
-          }
-        />
-        {/*<Route*/}
-        {/*  path="/forms/form-elements"*/}
-        {/*  element={*/}
-        {/*    <>*/}
-        {/*      <PageTitle title="Form Elements | SerenityAI " />*/}
-        {/*      <FormElements />*/}
-        {/*    </>*/}
-        {/*  }*/}
-        {/*/>*/}
-        {/*<Route*/}
-        {/*  path="/forms/form-layout"*/}
-        {/*  element={*/}
-        {/*    <>*/}
-        {/*      <PageTitle title="Form Layout | SerenityAI " />*/}
-        {/*      <FormLayout />*/}
-        {/*    </>*/}
-        {/*  }*/}
-        {/*/>*/}
-        {/*<Route*/}
-        {/*  path="/tables"*/}
-        {/*  element={*/}
-        {/*    <>*/}
-        {/*      <PageTitle title="Tables | SerenityAI " />*/}
-        {/*      <Tables />*/}
-        {/*    </>*/}
-        {/*  }*/}
-        {/*/>*/}
-        <Route
-          path="/settings"
-          element={
-            <>
-              <PageTitle title="Settings | SerenityAI " />
-              <Settings />
-            </>
-          }
-        />
-        {/*<Route*/}
-        {/*  path="/chart"*/}
-        {/*  element={*/}
-        {/*    <>*/}
-        {/*      <PageTitle title="Basic Chart | SerenityAI " />*/}
-        {/*      <Chart />*/}
-        {/*    </>*/}
-        {/*  }*/}
-        {/*/>*/}
-        {/*<Route*/}
-        {/*  path="/ui/alerts"*/}
-        {/*  element={*/}
-        {/*    <>*/}
-        {/*      <PageTitle title="Alerts | SerenityAI " />*/}
-        {/*      <Alerts />*/}
-        {/*    </>*/}
-        {/*  }*/}
-        {/*/>*/}
-        {/*<Route*/}
-        {/*  path="/ui/buttons"*/}
-        {/*  element={*/}
-        {/*    <>*/}
-        {/*      <PageTitle title="Buttons | SerenityAI " />*/}
-        {/*      <Buttons />*/}
-        {/*    </>*/}
-        {/*  }*/}
-        {/*/>*/}
+        {/* Replace the /auth/signup route */}
         <Route
           path="/auth/signin"
           element={
@@ -182,13 +69,222 @@ function App() {
             </>
           }
         />
+        {/* Protected Admin Settings Route */}
         <Route
-          path="/auth/signup"
+          path="/admin-settings"
           element={
-            <>
-              <PageTitle title="Signup | SerenityAI " />
-              <SignUp />
-            </>
+            <ProtectedRoute allowedRoles={['super_admin']}>
+              <>
+                <PageTitle title="Admin Settings | SerenityAI" />
+                <AdminSettings />
+              </>
+            </ProtectedRoute>
+          }
+        />
+        {/* Make profile protected */}
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute
+              allowedRoles={['super_admin', 'admin', 'therapist']}
+            >
+              <>
+                <PageTitle title="Profile | SerenityAI " />
+                <Profile />
+              </>
+            </ProtectedRoute>
+          }
+        />
+        {/* Add protection to other routes based on roles */}
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute
+              allowedRoles={['super_admin', 'admin', 'therapist']}
+            >
+              <>
+                <PageTitle title="Serenity Care Dashboard" />
+                <Dashboard />
+              </>
+            </ProtectedRoute>
+          }
+        />
+        {/* Add protection to other routes */}
+        <Route
+          path="/professionals"
+          element={
+            <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
+              <ProfessionalPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/professionals/:id"
+          element={
+            <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
+              <ProfessionalApplicationPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/clients"
+          element={
+            <ProtectedRoute
+              allowedRoles={['super_admin', 'admin', 'therapist']}
+            >
+              <ClientsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/clients/:id"
+          element={
+            <ProtectedRoute
+              allowedRoles={['super_admin', 'admin', 'therapist']}
+            >
+              <ClientProfile />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/patients"
+          element={
+            <ProtectedRoute
+              allowedRoles={['super_admin', 'admin', 'therapist']}
+            >
+              <PatientsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/patients/:id/history"
+          element={
+            <ProtectedRoute
+              allowedRoles={['super_admin', 'admin', 'therapist']}
+            >
+              <PatientHistory />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/patients/assign-therapist"
+          element={
+            <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
+              <TherapistAssignment />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/patients/flag"
+          element={
+            <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
+              <PatientFlagging />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/patients/documents"
+          element={
+            <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
+              <PatientDocuments />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/therapists"
+          element={
+            <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
+              <TherapistManagementPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/therapists/assign-patients"
+          element={
+            <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
+              <PatientAssignmentPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/therapists/performance"
+          element={
+            <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
+              <TherapistPerformanceDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/therapists/credentials"
+          element={
+            <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
+              <TherapistManagementPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/therapists/credentials/:id"
+          element={
+            <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
+              <ProfessionalApplicationPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/therapists/availability"
+          element={
+            <ProtectedRoute
+              allowedRoles={['super_admin', 'admin', 'therapist']}
+            >
+              <TherapistWeeklyCalendar />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/sessions"
+          element={
+            <ProtectedRoute
+              allowedRoles={['super_admin', 'admin', 'therapist']}
+            >
+              <SessionsDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/sessions/notes"
+          element={
+            <ProtectedRoute
+              allowedRoles={['super_admin', 'admin', 'therapist']}
+            >
+              <SessionNotesDocumentsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/calendar"
+          element={
+            <ProtectedRoute
+              allowedRoles={['super_admin', 'admin', 'therapist']}
+            >
+              <>
+                <PageTitle title="Calendar | SerenityAI" />
+                <Calendar />
+              </>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
+              <>
+                <PageTitle title="Settings | SerenityAI " />
+                <Settings />
+              </>
+            </ProtectedRoute>
           }
         />
       </Routes>

@@ -1,218 +1,227 @@
-"use client"
+'use client';
 
-import { useState } from "react"
-import { Search, User, UserCheck, AlertCircle, CheckCircle, X } from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Separator } from "@/components/ui/separator"
-
-// TypeScript interfaces
-interface Patient {
-  id: string
-  name: string
-  email: string
-  phone: string
-  registrationDate: string
-  subscriptionStatus: "active" | "inactive" | "expired"
-  subscriptionPlan: string
-  assignedTherapist: string
-  notes: string
-}
+import type React from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import {
+  Search,
+  User,
+  UserCheck,
+  AlertCircle,
+  CheckCircle,
+  X,
+  Loader2,
+} from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Separator } from '@/components/ui/separator';
+import {
+  useGetPatientsQuery,
+  useGetTherapistsQuery,
+  useAssignTherapistToPatientMutation,
+} from '../../services/api';
+import type { Patient } from './columns';
+import { useDebounce } from '@/hooks/useDebounce';
+import type { JSX } from 'react';
 
 interface Therapist {
-  id: string
-  name: string
-  specialization: string
-  availability: "Available" | "Limited Availability" | "Busy"
-  avatar: string
+  id: string;
+  full_name: string;
+  email: string;
+  specialty: string;
+  assigned_patients_count?: number;
+  documents?: string[];
+  created_at: string;
+  updated_at: string;
 }
 
-// Sample data based on your structure
-const patientData: Patient[] = [
-  {
-    id: "1a2b3c4d",
-    name: "John Doe",
-    email: "john.doe@example.com",
-    phone: "+1234567890",
-    registrationDate: "2025-01-01",
-    subscriptionStatus: "active",
-    subscriptionPlan: "Premium",
-    assignedTherapist: "Dr. Alice Brown",
-    notes: "Attending weekly sessions.",
-  },
-  {
-    id: "2b3c4d5e",
-    name: "Jane Smith",
-    email: "jane.smith@example.com",
-    phone: "+1987654321",
-    registrationDate: "2025-01-02",
-    subscriptionStatus: "inactive",
-    subscriptionPlan: "Basic",
-    assignedTherapist: "Dr. Bob Williams",
-    notes: "Paused due to personal reasons.",
-  },
-  {
-    id: "3c4d5e6f",
-    name: "Michael Brown",
-    email: "michael.brown@example.com",
-    phone: "+1122334455",
-    registrationDate: "2025-01-03",
-    subscriptionStatus: "expired",
-    subscriptionPlan: "Standard",
-    assignedTherapist: "Dr. Carol White",
-    notes: "Needs renewal confirmation.",
-  },
-  {
-    id: "4d5e6f7g",
-    name: "Emily Davis",
-    email: "emily.davis@example.com",
-    phone: "+2233445566",
-    registrationDate: "2025-01-04",
-    subscriptionStatus: "active",
-    subscriptionPlan: "Premium",
-    assignedTherapist: "Dr. David Johnson",
-    notes: "Recently upgraded to Premium.",
-  },
-  {
-    id: "5e6f7g8h",
-    name: "Chris Wilson",
-    email: "chris.wilson@example.com",
-    phone: "+3344556677",
-    registrationDate: "2025-01-05",
-    subscriptionStatus: "inactive",
-    subscriptionPlan: "Basic",
-    assignedTherapist: "Dr. Emily Adams",
-    notes: "Requested therapist change.",
-  },
-]
-
-const therapistData: Therapist[] = [
-  {
-    id: "T001",
-    name: "Dr. Alice Brown",
-    specialization: "Anxiety & Depression",
-    availability: "Available",
-    avatar: "/placeholder.svg?height=40&width=40",
-  },
-  {
-    id: "T002",
-    name: "Dr. Bob Williams",
-    specialization: "Cognitive Behavioral Therapy",
-    availability: "Available",
-    avatar: "/placeholder.svg?height=40&width=40",
-  },
-  {
-    id: "T003",
-    name: "Dr. Carol White",
-    specialization: "Family Therapy",
-    availability: "Limited Availability",
-    avatar: "/placeholder.svg?height=40&width=40",
-  },
-  {
-    id: "T004",
-    name: "Dr. David Johnson",
-    specialization: "Trauma & PTSD",
-    availability: "Available",
-    avatar: "/placeholder.svg?height=40&width=40",
-  },
-  {
-    id: "T005",
-    name: "Dr. Emily Adams",
-    specialization: "Addiction Counseling",
-    availability: "Available",
-    avatar: "/placeholder.svg?height=40&width=40",
-  },
-  {
-    id: "T006",
-    name: "Dr. Frank Miller",
-    specialization: "Child & Adolescent",
-    availability: "Busy",
-    avatar: "/placeholder.svg?height=40&width=40",
-  },
-]
-
 export default function TherapistAssignment(): JSX.Element {
-  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null)
-  const [selectedTherapist, setSelectedTherapist] = useState<Therapist | null>(null)
-  const [patientSearch, setPatientSearch] = useState<string>("")
-  const [therapistSearch, setTherapistSearch] = useState<string>("")
-  const [showPatientDropdown, setShowPatientDropdown] = useState<boolean>(false)
-  const [showTherapistDropdown, setShowTherapistDropdown] = useState<boolean>(false)
-  const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false)
-  const [showSuccessToast, setShowSuccessToast] = useState<boolean>(false)
+  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
+  const [selectedTherapist, setSelectedTherapist] = useState<Therapist | null>(
+    null,
+  );
+  const [patientSearch, setPatientSearch] = useState<string>('');
+  const [therapistSearch, setTherapistSearch] = useState<string>('');
+  const [showPatientDropdown, setShowPatientDropdown] =
+    useState<boolean>(false);
+  const [showTherapistDropdown, setShowTherapistDropdown] =
+    useState<boolean>(false);
+  const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
+  const [showSuccessToast, setShowSuccessToast] = useState<boolean>(false);
+  const [toastMessage, setToastMessage] = useState<string>('');
 
-  const filteredPatients = patientData.filter(patient =>
-    patient.name.toLowerCase().includes(patientSearch.toLowerCase()) ||
-    patient.email.toLowerCase().includes(patientSearch.toLowerCase())
-  )
+  // Debounce searches to reduce API calls
+  const debouncedPatientSearch = useDebounce(patientSearch, 500);
+  const debouncedTherapistSearch = useDebounce(therapistSearch, 500);
 
-  const filteredTherapists = therapistData.filter(therapist =>
-    therapist.name.toLowerCase().includes(therapistSearch.toLowerCase()) ||
-    therapist.specialization.toLowerCase().includes(therapistSearch.toLowerCase())
-  )
+  // Optimized patient fetching
+  const {
+    data: patientsData,
+    isLoading: isLoadingPatients,
+    isError: isErrorPatients,
+    error: patientsError,
+  } = useGetPatientsQuery(
+    {
+      keyword: debouncedPatientSearch,
+      pageSize: 15, // Reasonable size for dropdown
+    },
+    {
+      skip: !debouncedPatientSearch,
+      refetchOnMountOrArgChange: 300,
+      refetchOnFocus: false,
+      refetchOnReconnect: false,
+    },
+  );
 
-  const handlePatientSelect = (patient: Patient): void => {
-    setSelectedPatient(patient)
-    setPatientSearch(patient.name)
-    setShowPatientDropdown(false)
-  }
+  // Optimized therapist fetching
+  const {
+    data: therapistsData,
+    isLoading: isLoadingTherapists,
+    isError: isErrorTherapists,
+    error: therapistsError,
+  } = useGetTherapistsQuery(
+    {
+      keyword: debouncedTherapistSearch,
+      pageSize: 15,
+    },
+    {
+      skip: !debouncedTherapistSearch,
+      refetchOnMountOrArgChange: 300,
+      refetchOnFocus: false,
+      refetchOnReconnect: false,
+    },
+  );
 
-  const handleTherapistSelect = (therapist: Therapist): void => {
-    setSelectedTherapist(therapist)
-    setTherapistSearch(therapist.name)
-    setShowTherapistDropdown(false)
-  }
+  const [
+    assignTherapist,
+    {
+      isLoading: isAssigning,
+      isSuccess: isAssignSuccess,
+      isError: isAssignError,
+      error: assignError,
+    },
+  ] = useAssignTherapistToPatientMutation();
 
-  const handleAssignment = (): void => {
-    setShowConfirmModal(false)
-    setShowSuccessToast(true)
+  // Memoized filtered data
+  const filteredPatients = useMemo(() => {
+    if (!patientsData?.patients) return [];
+    return patientsData.patients.filter(
+      (patient) =>
+        patient.name.toLowerCase().includes(patientSearch.toLowerCase()) ||
+        patient.email.toLowerCase().includes(patientSearch.toLowerCase()),
+    );
+  }, [patientsData?.patients, patientSearch]);
 
-    // Reset form after successful assignment
-    setTimeout(() => {
-      setSelectedPatient(null)
-      setSelectedTherapist(null)
-      setPatientSearch("")
-      setTherapistSearch("")
-      setShowSuccessToast(false)
-    }, 3000)
-  }
+  const filteredTherapists = useMemo(() => {
+    if (!therapistsData?.therapists) return [];
+    return therapistsData.therapists.filter(
+      (therapist) =>
+        therapist.full_name
+          .toLowerCase()
+          .includes(therapistSearch.toLowerCase()) ||
+        therapist.specialty
+          .toLowerCase()
+          .includes(therapistSearch.toLowerCase()),
+    );
+  }, [therapistsData?.therapists, therapistSearch]);
 
-  const getStatusColor = (status: Patient['subscriptionStatus']): string => {
-    switch (status) {
-      case "active": return "bg-green-500"
-      case "inactive": return "bg-yellow-500"
-      case "expired": return "bg-red-500"
-      default: return "bg-gray-500"
+  // Optimized toast handling
+  useEffect(() => {
+    if (isAssignSuccess) {
+      setToastMessage('Therapist assigned successfully!');
+      setShowSuccessToast(true);
+      // Reset form after successful assignment
+      setSelectedPatient(null);
+      setSelectedTherapist(null);
+      setPatientSearch('');
+      setTherapistSearch('');
+      setTimeout(() => setShowSuccessToast(false), 3000);
     }
-  }
-
-  const getAvailabilityColor = (availability: Therapist['availability']): string => {
-    switch (availability) {
-      case "Available": return "text-green-600"
-      case "Limited Availability": return "text-yellow-600"
-      case "Busy": return "text-red-600"
-      default: return "text-gray-600"
+    if (isAssignError) {
+      setToastMessage(
+        `Assignment failed: ${
+          (assignError as any)?.data?.message || 'Unknown error'
+        }`,
+      );
+      setShowSuccessToast(true);
+      setTimeout(() => setShowSuccessToast(false), 5000);
     }
+  }, [isAssignSuccess, isAssignError, assignError]);
+
+  const handlePatientSelect = useCallback((patient: Patient): void => {
+    setSelectedPatient(patient);
+    setPatientSearch(patient.name);
+    setShowPatientDropdown(false);
+  }, []);
+
+  const handleTherapistSelect = useCallback((therapist: Therapist): void => {
+    setSelectedTherapist(therapist);
+    setTherapistSearch(therapist.full_name);
+    setShowTherapistDropdown(false);
+  }, []);
+
+  const handleAssignment = useCallback(async (): Promise<void> => {
+    if (selectedPatient && selectedTherapist) {
+      setShowConfirmModal(false);
+      try {
+        await assignTherapist({
+          patientId: selectedPatient.id,
+          therapistId: selectedTherapist.id,
+        }).unwrap();
+      } catch (err) {
+        console.error('Failed to assign therapist:', err);
+      }
+    }
+  }, [selectedPatient, selectedTherapist, assignTherapist]);
+
+  // Loading state for both queries
+  const isLoading =
+    (isLoadingPatients && debouncedPatientSearch) ||
+    (isLoadingTherapists && debouncedTherapistSearch);
+  const hasError = isErrorPatients || isErrorTherapists;
+
+  if (hasError) {
+    return (
+      <div className="flex items-center justify-center h-96 text-red-500">
+        <p>
+          Error loading data:{' '}
+          {(patientsError as any)?.data?.message ||
+            (therapistsError as any)?.data?.message ||
+            'An unknown error occurred.'}
+        </p>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-6">
-      {/* Success Toast */}
+      {/* Success/Error Toast */}
       {showSuccessToast && (
-        <div className="fixed top-4 right-4 z-50 bg-green-50 border border-green-200 rounded-lg p-4 shadow-lg">
+        <div
+          className={`fixed top-4 right-4 z-50 ${
+            isAssignSuccess
+              ? 'bg-green-50 border-green-200 text-green-800'
+              : 'bg-red-50 border-red-200 text-red-800'
+          } rounded-lg p-4 shadow-lg`}
+        >
           <div className="flex items-center gap-3">
-            <CheckCircle className="h-5 w-5 text-green-600" />
+            {isAssignSuccess ? (
+              <CheckCircle className="h-5 w-5 text-green-600" />
+            ) : (
+              <AlertCircle className="h-5 w-5 text-red-600" />
+            )}
             <div>
-              <p className="font-medium text-green-800">Assignment Successful!</p>
-              <p className="text-sm text-green-600">Therapist has been assigned to the patient.</p>
+              <p className="font-medium">{toastMessage}</p>
             </div>
             <Button
               variant="ghost"
               size="icon"
-              className="h-6 w-6 text-green-600 hover:bg-green-100"
+              className={`h-6 w-6 ${
+                isAssignSuccess
+                  ? 'text-green-600 hover:bg-green-100'
+                  : 'text-red-600 hover:bg-red-100'
+              }`}
               onClick={() => setShowSuccessToast(false)}
             >
               <X className="h-4 w-4" />
@@ -243,15 +252,20 @@ export default function TherapistAssignment(): JSX.Element {
                 className="pl-8"
                 value={patientSearch}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                  setPatientSearch(e.target.value)
-                  setShowPatientDropdown(true)
+                  setPatientSearch(e.target.value);
+                  setShowPatientDropdown(true);
                 }}
                 onFocus={() => setShowPatientDropdown(true)}
               />
 
               {showPatientDropdown && patientSearch && (
                 <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
-                  {filteredPatients.length > 0 ? (
+                  {isLoadingPatients ? (
+                    <div className="p-3 text-sm text-muted-foreground flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Searching patients...
+                    </div>
+                  ) : filteredPatients.length > 0 ? (
                     filteredPatients.map((patient) => (
                       <div
                         key={patient.id}
@@ -260,18 +274,27 @@ export default function TherapistAssignment(): JSX.Element {
                       >
                         <div className="flex items-center gap-3">
                           <Avatar className="h-8 w-8">
-                            <AvatarFallback>{patient.name.charAt(0)}</AvatarFallback>
+                            <AvatarFallback>
+                              {patient.name.charAt(0)}
+                            </AvatarFallback>
                           </Avatar>
                           <div className="flex-1">
-                            <p className="font-medium text-sm">{patient.name}</p>
-                            <p className="text-xs text-muted-foreground">{patient.email}</p>
+                            <p className="font-medium text-sm">
+                              {patient.name}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {patient.email}
+                            </p>
                           </div>
-                          <div className={`w-2 h-2 rounded-full ${getStatusColor(patient.subscriptionStatus)}`}></div>
                         </div>
                       </div>
                     ))
                   ) : (
-                    <div className="p-3 text-sm text-muted-foreground">No patients found</div>
+                    <div className="p-3 text-sm text-muted-foreground">
+                      {debouncedPatientSearch
+                        ? 'No patients found'
+                        : 'Start typing to search...'}
+                    </div>
                   )}
                 </div>
               )}
@@ -282,19 +305,25 @@ export default function TherapistAssignment(): JSX.Element {
                 <CardContent className="p-4">
                   <div className="flex items-start gap-3">
                     <Avatar className="h-10 w-10">
-                      <AvatarFallback>{selectedPatient.name.charAt(0)}</AvatarFallback>
+                      <AvatarFallback>
+                        {selectedPatient.name.charAt(0)}
+                      </AvatarFallback>
                     </Avatar>
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
                         <p className="font-medium">{selectedPatient.name}</p>
-                        <Badge variant="outline" className="text-xs">
-                          {selectedPatient.subscriptionPlan}
-                        </Badge>
                       </div>
-                      <p className="text-sm text-muted-foreground mb-2">{selectedPatient.email}</p>
+                      <p className="text-sm text-muted-foreground mb-2">
+                        {selectedPatient.email}
+                      </p>
                       <div className="text-sm">
-                        <p className="font-medium text-muted-foreground">Current Therapist:</p>
-                        <p className="text-blue-600">{selectedPatient.assignedTherapist}</p>
+                        <p className="font-medium text-muted-foreground">
+                          Current Therapist:
+                        </p>
+                        <p className="text-blue-600">
+                          {selectedPatient.assigned_therapist_info?.full_name ||
+                            'Unassigned'}
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -321,15 +350,20 @@ export default function TherapistAssignment(): JSX.Element {
                 className="pl-8"
                 value={therapistSearch}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                  setTherapistSearch(e.target.value)
-                  setShowTherapistDropdown(true)
+                  setTherapistSearch(e.target.value);
+                  setShowTherapistDropdown(true);
                 }}
                 onFocus={() => setShowTherapistDropdown(true)}
               />
 
               {showTherapistDropdown && therapistSearch && (
                 <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
-                  {filteredTherapists.length > 0 ? (
+                  {isLoadingTherapists ? (
+                    <div className="p-3 text-sm text-muted-foreground flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Searching therapists...
+                    </div>
+                  ) : filteredTherapists.length > 0 ? (
                     filteredTherapists.map((therapist) => (
                       <div
                         key={therapist.id}
@@ -338,21 +372,37 @@ export default function TherapistAssignment(): JSX.Element {
                       >
                         <div className="flex items-center gap-3">
                           <Avatar className="h-8 w-8">
-                            <AvatarImage src={therapist.avatar} alt={therapist.name} />
-                            <AvatarFallback>{therapist.name.charAt(3)}</AvatarFallback>
+                            <AvatarImage
+                              src="/placeholder.svg?height=40&width=40"
+                              alt={therapist.full_name}
+                            />
+                            <AvatarFallback>
+                              {therapist.full_name.charAt(0)}
+                            </AvatarFallback>
                           </Avatar>
                           <div className="flex-1">
-                            <p className="font-medium text-sm">{therapist.name}</p>
-                            <p className="text-xs text-muted-foreground">{therapist.specialization}</p>
+                            <p className="font-medium text-sm">
+                              {therapist.full_name}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {therapist.specialty}
+                            </p>
+                            {therapist.assigned_patients_count !==
+                              undefined && (
+                              <p className="text-xs text-blue-600">
+                                {therapist.assigned_patients_count} patients
+                              </p>
+                            )}
                           </div>
-                          <span className={`text-xs font-medium ${getAvailabilityColor(therapist.availability)}`}>
-                            {therapist.availability}
-                          </span>
                         </div>
                       </div>
                     ))
                   ) : (
-                    <div className="p-3 text-sm text-muted-foreground">No therapists found</div>
+                    <div className="p-3 text-sm text-muted-foreground">
+                      {debouncedTherapistSearch
+                        ? 'No therapists found'
+                        : 'Start typing to search...'}
+                    </div>
                   )}
                 </div>
               )}
@@ -363,15 +413,28 @@ export default function TherapistAssignment(): JSX.Element {
                 <CardContent className="p-4">
                   <div className="flex items-start gap-3">
                     <Avatar className="h-10 w-10">
-                      <AvatarImage src={selectedTherapist.avatar} alt={selectedTherapist.name} />
-                      <AvatarFallback>{selectedTherapist.name.charAt(3)}</AvatarFallback>
+                      <AvatarImage
+                        src="/placeholder.svg?height=40&width=40"
+                        alt={selectedTherapist.full_name}
+                      />
+                      <AvatarFallback>
+                        {selectedTherapist.full_name.charAt(0)}
+                      </AvatarFallback>
                     </Avatar>
                     <div className="flex-1">
-                      <p className="font-medium mb-1">{selectedTherapist.name}</p>
-                      <p className="text-sm text-muted-foreground mb-2">{selectedTherapist.specialization}</p>
-                      <span className={`text-sm font-medium ${getAvailabilityColor(selectedTherapist.availability)}`}>
-                        {selectedTherapist.availability}
-                      </span>
+                      <p className="font-medium mb-1">
+                        {selectedTherapist.full_name}
+                      </p>
+                      <p className="text-sm text-muted-foreground mb-2">
+                        {selectedTherapist.specialty}
+                      </p>
+                      {selectedTherapist.assigned_patients_count !==
+                        undefined && (
+                        <p className="text-sm text-blue-600">
+                          Currently assigned:{' '}
+                          {selectedTherapist.assigned_patients_count} patients
+                        </p>
+                      )}
                     </div>
                   </div>
                 </CardContent>
@@ -390,24 +453,36 @@ export default function TherapistAssignment(): JSX.Element {
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <p className="text-sm font-medium text-muted-foreground">Patient</p>
+                <p className="text-sm font-medium text-muted-foreground">
+                  Patient
+                </p>
                 <p className="font-medium">{selectedPatient.name}</p>
-                <p className="text-sm text-muted-foreground">Currently assigned to: {selectedPatient.assignedTherapist}</p>
+                <p className="text-sm text-muted-foreground">
+                  Currently assigned to:{' '}
+                  {selectedPatient.assigned_therapist_info?.full_name ||
+                    'Unassigned'}
+                </p>
               </div>
               <div className="space-y-2">
-                <p className="text-sm font-medium text-muted-foreground">New Therapist</p>
-                <p className="font-medium">{selectedTherapist.name}</p>
-                <p className="text-sm text-muted-foreground">{selectedTherapist.specialization}</p>
+                <p className="text-sm font-medium text-muted-foreground">
+                  New Therapist
+                </p>
+                <p className="font-medium">{selectedTherapist.full_name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {selectedTherapist.specialty}
+                </p>
               </div>
             </div>
 
             <Separator />
 
             <div className="flex justify-end">
-              <Button onClick={() => setShowConfirmModal(true)}
+              <Button
+                onClick={() => setShowConfirmModal(true)}
+                disabled={isAssigning}
                 className="w-full md:w-auto px-4 py-2 rounded-md font-medium text-white dark:text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-400 transition-colors"
               >
-                Assign Therapist
+                {isAssigning ? 'Assigning...' : 'Assign Therapist'}
               </Button>
             </div>
           </CardContent>
@@ -426,13 +501,21 @@ export default function TherapistAssignment(): JSX.Element {
             </CardHeader>
             <CardContent className="space-y-4">
               <p>
-                Are you sure you want to assign <strong>{selectedTherapist?.name}</strong> to <strong>{selectedPatient?.name}</strong>?
+                Are you sure you want to assign{' '}
+                <strong>{selectedTherapist?.full_name}</strong> to{' '}
+                <strong>{selectedPatient?.name}</strong>?
               </p>
 
-              {selectedPatient?.assignedTherapist !== selectedTherapist?.name && (
+              {selectedPatient?.assigned_therapist_info?.id !==
+                selectedTherapist?.id && (
                 <div className="bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-700 rounded-md p-3">
                   <p className="text-sm text-yellow-800 dark:text-yellow-100">
-                    This will replace the current assignment with <strong>{selectedPatient?.assignedTherapist}</strong>.
+                    This will replace the current assignment with{' '}
+                    <strong>
+                      {selectedPatient?.assigned_therapist_info?.full_name ||
+                        'no one'}
+                    </strong>
+                    .
                   </p>
                 </div>
               )}
@@ -447,9 +530,10 @@ export default function TherapistAssignment(): JSX.Element {
                 </Button>
                 <Button
                   onClick={handleAssignment}
+                  disabled={isAssigning}
                   className="bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white dark:text-white"
                 >
-                  Confirm Assignment
+                  {isAssigning ? 'Confirming...' : 'Confirm Assignment'}
                 </Button>
               </div>
             </CardContent>
@@ -457,5 +541,5 @@ export default function TherapistAssignment(): JSX.Element {
         </div>
       )}
     </div>
-  )
+  );
 }

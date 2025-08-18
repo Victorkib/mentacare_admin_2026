@@ -1,10 +1,44 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import Breadcrumb from '../../components/Breadcrumbs/Breadcrumb';
-import LogoDark from '../../images/logo/mental-health.png';
-import Logo from '../../images/logo/mental-health.png';
+'use client';
+
+import type React from 'react';
+import { useState, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate, Link } from 'react-router-dom';
+import { setCredentials } from '../../features/auth/authSlice'; // Adjust path as needed
+import type { RootState } from '../../redux/store'; // Adjust path as needed
+import Logo from '../../images/logo/logo.svg';
+import LogoDark from '../../images/logo/logo-dark.svg';
+import Breadcrumb from '@/components/Breadcrumbs/Breadcrumb';
+import { useLoginAdminMutation } from '@/services/api';
 
 const SignIn: React.FC = () => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loginAdmin, { isLoading, error }] = useLoginAdminMutation();
+
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+
+  const { isAuthenticated } = useSelector((state: RootState) => state.auth);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/'); // Redirect to dashboard on successful login
+    }
+  }, [isAuthenticated, navigate]);
+
+  const submitHandler = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await loginAdmin({ email, password }).unwrap();
+      dispatch(setCredentials({ ...res }));
+      // navigate('/'); // This navigate is handled by the useEffect now
+    } catch (err: any) {
+      // Error handling is managed by RTK Query, accessible via `error` state
+      console.error('Login error:', err);
+    }
+  };
+
   return (
     <>
       <Breadcrumb pageName="Sign In" />
@@ -14,16 +48,24 @@ const SignIn: React.FC = () => {
           <div className="hidden w-full xl:block xl:w-1/2">
             <div className="py-17.5 px-26 text-center">
               <Link className="mb-5.5 inline-block" to="/">
-                <img className="hidden dark:block" src={Logo} alt="Logo" />
-                <img className="dark:hidden" src={LogoDark} alt="Logo" />
+                <img
+                  className="hidden dark:block"
+                  src={Logo || '/placeholder.svg'}
+                  alt="Logo"
+                />
+                <img
+                  className="dark:hidden"
+                  src={LogoDark || '/placeholder.svg'}
+                  alt="Logo"
+                />
               </Link>
 
               <p className="2xl:px-20">
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit
-                suspendisse.
+                Your mental health administration made easy with Serenity AI.
               </p>
 
               <span className="mt-15 inline-block">
+                {/* SVG content for logo/illustration */}
                 <svg
                   width="350"
                   height="350"
@@ -116,7 +158,7 @@ const SignIn: React.FC = () => {
                     fill="#FFB8B8"
                   />
                   <path
-                    d="M311.028 342.061L322.059 340.975L322.744 347.916L304.766 349.685C304.676 348.774 304.767 347.854 305.033 346.977C305.299 346.101 305.735 345.285 306.317 344.577C306.898 343.869 307.614 343.283 308.422 342.851C309.23 342.419 310.116 342.151 311.028 342.061Z"
+                    d="M311.028 342.061L322.059 340.975L322.744 347.916L304.766 349.685C304.676 348.774 304.767 347.854 305.033 346.977C305.299 346.101 305.735 345.285 306.317 344.577C306.898 343.869 307.614 343.283 308.422 342.851C309.230 342.419 310.116 342.151 311.028 342.061Z"
                     fill="#1C2434"
                   />
                   <path
@@ -140,7 +182,7 @@ const SignIn: React.FC = () => {
                     fill="#3056D3"
                   />
                   <path
-                    d="M310.566 183.213C309.132 182.066 307.174 184.151 307.174 184.151L306.026 173.828C306.026 173.828 298.853 174.687 294.261 173.542C289.67 172.396 288.953 177.7 288.953 177.7C288.716 175.557 288.668 173.399 288.81 171.248C289.096 168.667 292.827 166.087 299.427 164.366C306.026 162.646 309.47 170.101 309.47 170.101C314.061 172.395 312.001 184.36 310.566 183.213Z"
+                    d="M310.566 183.213C309.132 182.066 307.174 184.151 307.174 184.151L306.026 173.828C306.026 173.828 298.853 174.687 294.261 173.542C289.67 172.396 288.953 177.7 288.953 177.7C288.716 175.557 288.668 173.399 288.81 171.248C289.096 168.667 292.827 166.087 299.427 164.366C306.026 162.646 309.470 170.101 309.470 170.101C314.061 172.395 312.001 184.36 310.566 183.213Z"
                     fill="#1C2434"
                   />
                 </svg>
@@ -150,12 +192,12 @@ const SignIn: React.FC = () => {
 
           <div className="w-full border-stroke dark:border-strokedark xl:w-1/2 xl:border-l-2">
             <div className="w-full p-4 sm:p-12.5 xl:p-17.5">
-              <span className="mb-1.5 block font-medium">Start for free</span>
+              <span className="mb-1.5 block font-medium">Welcome Back!</span>
               <h2 className="mb-9 text-2xl font-bold text-black dark:text-white sm:text-title-xl2">
-                Sign In to Serenity AI
+                Sign In to MentaCare Admin
               </h2>
 
-              <form>
+              <form onSubmit={submitHandler}>
                 <div className="mb-4">
                   <label className="mb-2.5 block font-medium text-black dark:text-white">
                     Email
@@ -164,9 +206,10 @@ const SignIn: React.FC = () => {
                     <input
                       type="email"
                       placeholder="Enter your email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
                       className="w-full rounded-lg border border-stroke bg-transparent py-4 pl-6 pr-10 text-black outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:text-white dark:focus:border-primary"
                     />
-
                     <span className="absolute right-4 top-4">
                       <svg
                         className="fill-current"
@@ -189,15 +232,16 @@ const SignIn: React.FC = () => {
 
                 <div className="mb-6">
                   <label className="mb-2.5 block font-medium text-black dark:text-white">
-                    Re-type Password
+                    Password
                   </label>
                   <div className="relative">
                     <input
                       type="password"
-                      placeholder="6+ Characters, 1 Capital letter"
+                      placeholder="Enter your password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
                       className="w-full rounded-lg border border-stroke bg-transparent py-4 pl-6 pr-10 text-black outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:text-white dark:focus:border-primary"
                     />
-
                     <span className="absolute right-4 top-4">
                       <svg
                         className="fill-current"
@@ -223,12 +267,20 @@ const SignIn: React.FC = () => {
                 </div>
 
                 <div className="mb-5">
-                  <input
+                  <button
                     type="submit"
-                    value="Sign In"
+                    disabled={isLoading}
                     className="w-full cursor-pointer rounded-lg border border-primary bg-primary p-4 text-white transition hover:bg-opacity-90"
-                  />
+                  >
+                    {isLoading ? 'Signing In...' : 'Sign In'}
+                  </button>
                 </div>
+
+                {error && (
+                  <div className="text-red-500 text-center mb-4">
+                    {error.message || 'An unexpected error occurred.'}
+                  </div>
+                )}
 
                 <button className="flex w-full items-center justify-center gap-3.5 rounded-lg border border-stroke bg-gray p-4 hover:bg-opacity-50 dark:border-strokedark dark:bg-meta-4 dark:hover:bg-opacity-50">
                   <span>
@@ -269,10 +321,8 @@ const SignIn: React.FC = () => {
 
                 <div className="mt-6 text-center">
                   <p>
-                    Don’t have any account?{' '}
-                    <Link to="/auth/signup" className="text-primary">
-                      Sign Up
-                    </Link>
+                    Don’t have an account? Please contact your Super Admin for
+                    registration.
                   </p>
                 </div>
               </form>

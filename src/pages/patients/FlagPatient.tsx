@@ -1,241 +1,345 @@
-"use client"
+'use client';
 
-import { useState } from "react"
-import { Search, Flag, AlertTriangle, Edit, Trash2, Plus, X, CheckCircle } from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-
-// TypeScript interfaces
-interface Patient {
-  id: string
-  name: string
-  email: string
-  phone: string
-  registrationDate: string
-  subscriptionStatus: "active" | "inactive" | "expired"
-  subscriptionPlan: string
-  assignedTherapist: string
-  notes: string
-}
+import type React from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import {
+  Search,
+  Flag,
+  AlertTriangle,
+  Edit,
+  Trash2,
+  X,
+  CheckCircle,
+  Loader2,
+} from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import {
+  useGetPatientsQuery,
+  useFlagPatientMutation,
+  useUpdatePatientMutation,
+} from '../../services/api';
+import type { Patient } from './columns';
+import { AlertCircle } from 'lucide-react'; // This import was missing in the original code
+import { useDebounce } from '@/hooks/useDebounce'; // Custom debounce hook
 
 interface PatientFlag {
-  id: string
-  patientId: string
-  patientName: string
-  patientEmail: string
-  urgency: "low" | "medium" | "high"
-  notes: string
-  flaggedBy: string
-  flaggedDate: string
-  lastUpdated: string
+  id: string;
+  patientId: string;
+  patientName: string;
+  patientEmail: string;
+  urgency: 'low' | 'medium' | 'high';
+  notes: string;
+  flaggedBy: string;
+  flaggedDate: string;
+  lastUpdated: string;
 }
 
-// Sample patient data
-const patientData: Patient[] = [
-  {
-    id: "1a2b3c4d",
-    name: "John Doe",
-    email: "john.doe@example.com",
-    phone: "+1234567890",
-    registrationDate: "2025-01-01",
-    subscriptionStatus: "active",
-    subscriptionPlan: "Premium",
-    assignedTherapist: "Dr. Alice Brown",
-    notes: "Attending weekly sessions.",
-  },
-  {
-    id: "2b3c4d5e",
-    name: "Jane Smith",
-    email: "jane.smith@example.com",
-    phone: "+1987654321",
-    registrationDate: "2025-01-02",
-    subscriptionStatus: "inactive",
-    subscriptionPlan: "Basic",
-    assignedTherapist: "Dr. Bob Williams",
-    notes: "Paused due to personal reasons.",
-  },
-  {
-    id: "3c4d5e6f",
-    name: "Michael Brown",
-    email: "michael.brown@example.com",
-    phone: "+1122334455",
-    registrationDate: "2025-01-03",
-    subscriptionStatus: "expired",
-    subscriptionPlan: "Standard",
-    assignedTherapist: "Dr. Carol White",
-    notes: "Needs renewal confirmation.",
-  },
-  {
-    id: "4d5e6f7g",
-    name: "Emily Davis",
-    email: "emily.davis@example.com",
-    phone: "+2233445566",
-    registrationDate: "2025-01-04",
-    subscriptionStatus: "active",
-    subscriptionPlan: "Premium",
-    assignedTherapist: "Dr. David Johnson",
-    notes: "Recently upgraded to Premium.",
-  },
-  {
-    id: "5e6f7g8h",
-    name: "Chris Wilson",
-    email: "chris.wilson@example.com",
-    phone: "+3344556677",
-    registrationDate: "2025-01-05",
-    subscriptionStatus: "inactive",
-    subscriptionPlan: "Basic",
-    assignedTherapist: "Dr. Emily Adams",
-    notes: "Requested therapist change.",
-  },
-]
-
 export default function PatientFlagging(): JSX.Element {
-  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null)
-  const [patientSearch, setPatientSearch] = useState<string>("")
-  const [showPatientDropdown, setShowPatientDropdown] = useState<boolean>(false)
-  const [flagNotes, setFlagNotes] = useState<string>("")
-  const [urgency, setUrgency] = useState<"low" | "medium" | "high">("medium")
-  const [flaggedPatients, setFlaggedPatients] = useState<PatientFlag[]>([
+  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
+  const [patientSearch, setPatientSearch] = useState<string>('');
+  const [showPatientDropdown, setShowPatientDropdown] =
+    useState<boolean>(false);
+  const [flagNotes, setFlagNotes] = useState<string>('');
+  const [urgency, setUrgency] = useState<'low' | 'medium' | 'high'>('medium');
+  const [flaggedPatients, setFlaggedPatients] = useState<PatientFlag[]>([]);
+  const [editingFlag, setEditingFlag] = useState<PatientFlag | null>(null);
+  const [showSuccessToast, setShowSuccessToast] = useState<boolean>(false);
+  const [toastMessage, setToastMessage] = useState<string>('');
+
+  // Debounce search to reduce API calls
+  const debouncedSearch = useDebounce(patientSearch, 500);
+
+  // Optimized patient fetching with minimal data
+  const {
+    data: patientsData,
+    isLoading: isLoadingPatients,
+    isError: isErrorPatients,
+    error: patientsError,
+  } = useGetPatientsQuery(
     {
-      id: "f001",
-      patientId: "1a2b3c4d",
-      patientName: "John Doe",
-      patientEmail: "john.doe@example.com",
-      urgency: "high",
-      notes: "Patient has missed three consecutive appointments. Requires immediate follow-up.",
-      flaggedBy: "Admin",
-      flaggedDate: "2025-05-28",
-      lastUpdated: "2025-05-29",
+      keyword: debouncedSearch,
+      pageSize: 20, // Get more results to reduce pagination calls
     },
     {
-      id: "f002",
-      patientId: "2b3c4d5e",
-      patientName: "Jane Smith",
-      patientEmail: "jane.smith@example.com",
-      urgency: "medium",
-      notes: "Payment issues reported. Subscription about to expire.",
-      flaggedBy: "Admin",
-      flaggedDate: "2025-05-25",
-      lastUpdated: "2025-05-25",
+      skip: !debouncedSearch, // Skip query if no search term
+      refetchOnMountOrArgChange: 300, // 5 minutes
+      refetchOnFocus: false,
+      refetchOnReconnect: false,
     },
-  ])
+  );
 
-  const [editingFlag, setEditingFlag] = useState<PatientFlag | null>(null)
-  const [showSuccessToast, setShowSuccessToast] = useState<boolean>(false)
-  const [successMessage, setSuccessMessage] = useState<string>("")
+  const [
+    flagPatient,
+    {
+      isLoading: isFlagging,
+      isSuccess: isFlagSuccess,
+      isError: isFlagError,
+      error: flagError,
+    },
+  ] = useFlagPatientMutation();
+  const [
+    updatePatient,
+    {
+      isLoading: isUpdatingPatient,
+      isSuccess: isUpdatePatientSuccess,
+      isError: isUpdatePatientError,
+      error: updatePatientError,
+    },
+  ] = useUpdatePatientMutation();
 
-  const filteredPatients = patientData.filter(patient =>
-    patient.name.toLowerCase().includes(patientSearch.toLowerCase()) ||
-    patient.email.toLowerCase().includes(patientSearch.toLowerCase())
-  )
+  // Memoize filtered patients to avoid recalculation
+  const filteredPatients = useMemo(() => {
+    if (!patientsData?.patients) return [];
 
-  const handlePatientSelect = (patient: Patient): void => {
-    setSelectedPatient(patient)
-    setPatientSearch(patient.name)
-    setShowPatientDropdown(false)
-  }
+    return patientsData.patients.filter(
+      (patient) =>
+        patient.name.toLowerCase().includes(patientSearch.toLowerCase()) ||
+        patient.email.toLowerCase().includes(patientSearch.toLowerCase()),
+    );
+  }, [patientsData?.patients, patientSearch]);
 
-  const handleFlagPatient = (): void => {
-    if (!selectedPatient || !flagNotes.trim()) return
+  // Memoize flagged patients processing
+  const processedFlaggedPatients = useMemo(() => {
+    if (!patientsData?.patients) return [];
 
-    const newFlag: PatientFlag = {
-      id: `f${Date.now()}`,
-      patientId: selectedPatient.id,
-      patientName: selectedPatient.name,
-      patientEmail: selectedPatient.email,
-      urgency,
-      notes: flagNotes.trim(),
-      flaggedBy: "Admin",
-      flaggedDate: new Date().toISOString().split('T')[0],
-      lastUpdated: new Date().toISOString().split('T')[0],
+    const flags: PatientFlag[] = [];
+    patientsData.patients.forEach((patient) => {
+      patient.flags?.forEach((flagNote, index) => {
+        let parsedUrgency: 'low' | 'medium' | 'high' = 'medium';
+        if (flagNote.toLowerCase().includes('high urgency'))
+          parsedUrgency = 'high';
+        else if (flagNote.toLowerCase().includes('low urgency'))
+          parsedUrgency = 'low';
+
+        flags.push({
+          id: `${patient.id}-${index}`,
+          patientId: patient.id,
+          patientName: patient.name,
+          patientEmail: patient.email,
+          urgency: parsedUrgency,
+          notes: flagNote,
+          flaggedBy: 'System',
+          flaggedDate: patient.updated_at || patient.created_at,
+          lastUpdated: patient.updated_at || patient.created_at,
+        });
+      });
+    });
+    return flags;
+  }, [patientsData?.patients]);
+
+  useEffect(() => {
+    setFlaggedPatients(processedFlaggedPatients);
+  }, [processedFlaggedPatients]);
+
+  // Optimized toast handling
+  useEffect(() => {
+    if (isFlagSuccess) {
+      setToastMessage('Patient flagged successfully!');
+      setShowSuccessToast(true);
+      // Reset form
+      setSelectedPatient(null);
+      setPatientSearch('');
+      setFlagNotes('');
+      setUrgency('medium');
+      setTimeout(() => setShowSuccessToast(false), 3000);
+    }
+    if (isFlagError) {
+      setToastMessage(
+        `Flagging failed: ${
+          (flagError as any)?.data?.message || 'Unknown error'
+        }`,
+      );
+      setShowSuccessToast(true);
+      setTimeout(() => setShowSuccessToast(false), 5000);
+    }
+    if (isUpdatePatientSuccess) {
+      setToastMessage('Flag updated/removed successfully!');
+      setShowSuccessToast(true);
+      setTimeout(() => setShowSuccessToast(false), 3000);
+    }
+    if (isUpdatePatientError) {
+      setToastMessage(
+        `Update/Removal failed: ${
+          (updatePatientError as any)?.data?.message || 'Unknown error'
+        }`,
+      );
+      setShowSuccessToast(true);
+      setTimeout(() => setShowSuccessToast(false), 5000);
+    }
+  }, [
+    isFlagSuccess,
+    isFlagError,
+    flagError,
+    isUpdatePatientSuccess,
+    isUpdatePatientError,
+    updatePatientError,
+  ]);
+
+  const handlePatientSelect = useCallback((patient: Patient): void => {
+    setSelectedPatient(patient);
+    setPatientSearch(patient.name);
+    setShowPatientDropdown(false);
+  }, []);
+
+  const handleFlagPatient = useCallback(async (): Promise<void> => {
+    if (!selectedPatient || !flagNotes.trim()) return;
+
+    const flagString = `[${urgency.toUpperCase()} Urgency] ${flagNotes.trim()}`;
+
+    try {
+      await flagPatient({
+        patientId: selectedPatient.id,
+        flag: flagString,
+      }).unwrap();
+    } catch (err) {
+      console.error('Failed to flag patient:', err);
+    }
+  }, [selectedPatient, flagNotes, urgency, flagPatient]);
+
+  const handleEditFlag = useCallback((flag: PatientFlag): void => {
+    setEditingFlag(flag);
+  }, []);
+
+  const handleUpdateFlag = useCallback(async (): Promise<void> => {
+    if (!editingFlag) return;
+
+    const patientToUpdate = patientsData?.patients.find(
+      (p) => p.id === editingFlag.patientId,
+    );
+    if (!patientToUpdate) return;
+
+    const oldFlagString = flaggedPatients.find((f) => f.id === editingFlag.id)
+      ?.notes;
+    let updatedFlags = patientToUpdate.flags ? [...patientToUpdate.flags] : [];
+
+    if (oldFlagString) {
+      updatedFlags = updatedFlags.filter((f) => f !== oldFlagString);
     }
 
-    setFlaggedPatients(prev => [newFlag, ...prev])
+    const newFlagString = `[${editingFlag.urgency.toUpperCase()} Urgency] ${editingFlag.notes.trim()}`;
+    updatedFlags.push(newFlagString);
 
-    // Reset form
-    setSelectedPatient(null)
-    setPatientSearch("")
-    setFlagNotes("")
-    setUrgency("medium")
-
-    // Show success message
-    setSuccessMessage("Patient flagged successfully!")
-    setShowSuccessToast(true)
-    setTimeout(() => setShowSuccessToast(false), 3000)
-  }
-
-  const handleEditFlag = (flag: PatientFlag): void => {
-    setEditingFlag(flag)
-  }
-
-  const handleUpdateFlag = (): void => {
-    if (!editingFlag) return
-
-    setFlaggedPatients(prev =>
-      prev.map(flag =>
-        flag.id === editingFlag.id
-          ? { ...editingFlag, lastUpdated: new Date().toISOString().split('T')[0] }
-          : flag
-      )
-    )
-
-    setEditingFlag(null)
-    setSuccessMessage("Flag updated successfully!")
-    setShowSuccessToast(true)
-    setTimeout(() => setShowSuccessToast(false), 3000)
-  }
-
-  const handleDeleteFlag = (flagId: string): void => {
-    setFlaggedPatients(prev => prev.filter(flag => flag.id !== flagId))
-    setSuccessMessage("Flag removed successfully!")
-    setShowSuccessToast(true)
-    setTimeout(() => setShowSuccessToast(false), 3000)
-  }
-
-  const getUrgencyColor = (urgency: "low" | "medium" | "high"): string => {
-    switch (urgency) {
-      case "low": return "bg-green-100 text-green-800 border-green-200"
-      case "medium": return "bg-yellow-100 text-yellow-800 border-yellow-200"
-      case "high": return "bg-red-100 text-red-800 border-red-200"
-      default: return "bg-gray-100 text-gray-800 border-gray-200"
+    try {
+      await updatePatient({
+        id: patientToUpdate.id,
+        flags: updatedFlags,
+      }).unwrap();
+      setEditingFlag(null);
+    } catch (err) {
+      console.error('Failed to update flag:', err);
     }
+  }, [editingFlag, patientsData?.patients, flaggedPatients, updatePatient]);
+
+  const handleDeleteFlag = useCallback(
+    async (flagId: string): Promise<void> => {
+      const flagToRemove = flaggedPatients.find((flag) => flag.id === flagId);
+      if (!flagToRemove) return;
+
+      const patientToUpdate = patientsData?.patients.find(
+        (p) => p.id === flagToRemove.patientId,
+      );
+      if (!patientToUpdate) return;
+
+      const updatedFlags =
+        patientToUpdate.flags?.filter((f) => f !== flagToRemove.notes) || [];
+
+      try {
+        await updatePatient({
+          id: patientToUpdate.id,
+          flags: updatedFlags,
+        }).unwrap();
+      } catch (err) {
+        console.error('Failed to delete flag:', err);
+      }
+    },
+    [flaggedPatients, patientsData?.patients, updatePatient],
+  );
+
+  const getUrgencyColor = useCallback(
+    (urgency: 'low' | 'medium' | 'high'): string => {
+      switch (urgency) {
+        case 'low':
+          return 'bg-green-100 text-green-800 border-green-200';
+        case 'medium':
+          return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+        case 'high':
+          return 'bg-red-100 text-red-800 border-red-200';
+        default:
+          return 'bg-gray-100 text-gray-800 border-gray-200';
+      }
+    },
+    [],
+  );
+
+  const getUrgencyIcon = useCallback(
+    (urgency: 'low' | 'medium' | 'high'): JSX.Element => {
+      switch (urgency) {
+        case 'low':
+          return <Flag className="h-4 w-4" />;
+        case 'medium':
+          return <Flag className="h-4 w-4" />;
+        case 'high':
+          return <AlertTriangle className="h-4 w-4" />;
+        default:
+          return <Flag className="h-4 w-4" />;
+      }
+    },
+    [],
+  );
+
+  if (isLoadingPatients && !patientsData) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <Loader2 className="h-8 w-8 animate-spin" />
+        <p className="ml-2">Loading patients...</p>
+      </div>
+    );
   }
 
-  const getUrgencyIcon = (urgency: "low" | "medium" | "high"): JSX.Element => {
-    switch (urgency) {
-      case "low": return <Flag className="h-4 w-4" />
-      case "medium": return <Flag className="h-4 w-4" />
-      case "high": return <AlertTriangle className="h-4 w-4" />
-      default: return <Flag className="h-4 w-4" />
-    }
-  }
-
-  const getStatusColor = (status: Patient['subscriptionStatus']): string => {
-    switch (status) {
-      case "active": return "bg-green-500"
-      case "inactive": return "bg-yellow-500"
-      case "expired": return "bg-red-500"
-      default: return "bg-gray-500"
-    }
+  if (isErrorPatients) {
+    return (
+      <div className="flex items-center justify-center h-96 text-red-500">
+        <p>
+          Error loading patients:{' '}
+          {(patientsError as any)?.data?.message ||
+            'An unknown error occurred.'}
+        </p>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-6">
-      {/* Success Toast */}
+      {/* Success/Error Toast */}
       {showSuccessToast && (
-        <div className="fixed top-4 right-4 z-50 bg-green-50 border border-green-200 rounded-lg p-4 shadow-lg">
+        <div
+          className={`fixed top-4 right-4 z-50 ${
+            isFlagSuccess || isUpdatePatientSuccess
+              ? 'bg-green-50 border-green-200 text-green-800'
+              : 'bg-red-50 border-red-200 text-red-800'
+          } rounded-lg p-4 shadow-lg`}
+        >
           <div className="flex items-center gap-3">
-            <CheckCircle className="h-5 w-5 text-green-600" />
+            {isFlagSuccess || isUpdatePatientSuccess ? (
+              <CheckCircle className="h-5 w-5 text-green-600" />
+            ) : (
+              <AlertCircle className="h-5 w-5 text-red-600" />
+            )}
             <div>
-              <p className="font-medium text-green-800">{successMessage}</p>
+              <p className="font-medium">{toastMessage}</p>
             </div>
             <Button
               variant="ghost"
               size="icon"
-              className="h-6 w-6 text-green-600 hover:bg-green-100"
+              className={`h-6 w-6 ${
+                isFlagSuccess || isUpdatePatientSuccess
+                  ? 'text-green-600 hover:bg-green-100'
+                  : 'text-red-600 hover:bg-red-100'
+              }`}
               onClick={() => setShowSuccessToast(false)}
             >
               <X className="h-4 w-4" />
@@ -268,15 +372,20 @@ export default function PatientFlagging(): JSX.Element {
                 className="pl-8"
                 value={patientSearch}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                  setPatientSearch(e.target.value)
-                  setShowPatientDropdown(true)
+                  setPatientSearch(e.target.value);
+                  setShowPatientDropdown(true);
                 }}
                 onFocus={() => setShowPatientDropdown(true)}
               />
 
               {showPatientDropdown && patientSearch && (
                 <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
-                  {filteredPatients.length > 0 ? (
+                  {isLoadingPatients ? (
+                    <div className="p-3 text-sm text-muted-foreground flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Searching...
+                    </div>
+                  ) : filteredPatients.length > 0 ? (
                     filteredPatients.map((patient) => (
                       <div
                         key={patient.id}
@@ -285,18 +394,27 @@ export default function PatientFlagging(): JSX.Element {
                       >
                         <div className="flex items-center gap-3">
                           <Avatar className="h-8 w-8">
-                            <AvatarFallback>{patient.name.charAt(0)}</AvatarFallback>
+                            <AvatarFallback>
+                              {patient.name.charAt(0)}
+                            </AvatarFallback>
                           </Avatar>
                           <div className="flex-1">
-                            <p className="font-medium text-sm">{patient.name}</p>
-                            <p className="text-xs text-muted-foreground">{patient.email}</p>
+                            <p className="font-medium text-sm">
+                              {patient.name}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {patient.email}
+                            </p>
                           </div>
-                          <div className={`w-2 h-2 rounded-full ${getStatusColor(patient.subscriptionStatus)}`}></div>
                         </div>
                       </div>
                     ))
                   ) : (
-                    <div className="p-3 text-sm text-muted-foreground">No patients found</div>
+                    <div className="p-3 text-sm text-muted-foreground">
+                      {debouncedSearch
+                        ? 'No patients found'
+                        : 'Start typing to search...'}
+                    </div>
                   )}
                 </div>
               )}
@@ -307,16 +425,17 @@ export default function PatientFlagging(): JSX.Element {
                 <CardContent className="p-4">
                   <div className="flex items-center gap-3">
                     <Avatar className="h-10 w-10">
-                      <AvatarFallback>{selectedPatient.name.charAt(0)}</AvatarFallback>
+                      <AvatarFallback>
+                        {selectedPatient.name.charAt(0)}
+                      </AvatarFallback>
                     </Avatar>
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
                         <p className="font-medium">{selectedPatient.name}</p>
-                        <Badge variant="outline" className="text-xs">
-                          {selectedPatient.subscriptionPlan}
-                        </Badge>
                       </div>
-                      <p className="text-sm text-muted-foreground">{selectedPatient.email}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {selectedPatient.email}
+                      </p>
                     </div>
                   </div>
                 </CardContent>
@@ -328,16 +447,15 @@ export default function PatientFlagging(): JSX.Element {
           <div className="space-y-2">
             <label className="text-sm font-medium">Urgency Level</label>
             <div className="flex gap-2">
-              {(["low", "medium", "high"] as const).map((level) => (
+              {(['low', 'medium', 'high'] as const).map((level) => (
                 <Button
                   key={level}
-                  variant={urgency === level ? "default" : "outline"}
+                  variant={urgency === level ? 'default' : 'outline'}
                   size="sm"
                   onClick={() => setUrgency(level)}
-                  className=""
                 >
                   {getUrgencyIcon(level)}
-                  <span className="ml-1">{level}</span>
+                  <span className="ml-1 capitalize">{level}</span>
                 </Button>
               ))}
             </div>
@@ -350,18 +468,19 @@ export default function PatientFlagging(): JSX.Element {
               className="w-full min-h-[100px] p-3 border border-gray-200 rounded-md resize-vertical focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               placeholder="Describe the reason for flagging this patient..."
               value={flagNotes}
-              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setFlagNotes(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                setFlagNotes(e.target.value)
+              }
             />
           </div>
 
           <div className="flex justify-end">
             <Button
               onClick={handleFlagPatient}
-              disabled={!selectedPatient || !flagNotes.trim()}
+              disabled={!selectedPatient || !flagNotes.trim() || isFlagging}
               className="w-full md:w-auto text-white dark:text-white"
             >
-              <Plus className="h-4 w-4 mr-2" />
-              Flag Patient
+              {isFlagging ? 'Flagging...' : 'Flag Patient'}
             </Button>
           </div>
         </CardContent>
@@ -388,23 +507,37 @@ export default function PatientFlagging(): JSX.Element {
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-2">
                         <Avatar className="h-10 w-10">
-                          <AvatarFallback>{flag.patientName.charAt(0)}</AvatarFallback>
+                          <AvatarFallback>
+                            {flag.patientName.charAt(0)}
+                          </AvatarFallback>
                         </Avatar>
                         <div>
                           <p className="font-medium">{flag.patientName}</p>
-                          <p className="text-sm text-muted-foreground">{flag.patientEmail}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {flag.patientEmail}
+                          </p>
                         </div>
-                        <Badge className={`${getUrgencyColor(flag.urgency)} border`}>
+                        <Badge
+                          className={`${getUrgencyColor(flag.urgency)} border`}
+                        >
                           {getUrgencyIcon(flag.urgency)}
-                          <span className="ml-1 capitalize">{flag.urgency}</span>
+                          <span className="ml-1 capitalize">
+                            {flag.urgency}
+                          </span>
                         </Badge>
                       </div>
 
                       <p className="text-sm mb-3">{flag.notes}</p>
 
                       <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                        <span>Flagged: {new Date(flag.flaggedDate).toLocaleDateString()}</span>
-                        <span>Updated: {new Date(flag.lastUpdated).toLocaleDateString()}</span>
+                        <span>
+                          Flagged:{' '}
+                          {new Date(flag.flaggedDate).toLocaleDateString()}
+                        </span>
+                        <span>
+                          Updated:{' '}
+                          {new Date(flag.lastUpdated).toLocaleDateString()}
+                        </span>
                         <span>By: {flag.flaggedBy}</span>
                       </div>
                     </div>
@@ -451,10 +584,14 @@ export default function PatientFlagging(): JSX.Element {
                 <label className="text-sm font-medium">Patient</label>
                 <div className="flex items-center gap-3 p-3 bg-muted/30 dark:bg-zinc-800 rounded-md">
                   <Avatar className="h-8 w-8">
-                    <AvatarFallback>{editingFlag.patientName.charAt(0)}</AvatarFallback>
+                    <AvatarFallback>
+                      {editingFlag.patientName.charAt(0)}
+                    </AvatarFallback>
                   </Avatar>
                   <div>
-                    <p className="font-medium text-sm">{editingFlag.patientName}</p>
+                    <p className="font-medium text-sm">
+                      {editingFlag.patientName}
+                    </p>
                     <p className="text-xs text-muted-foreground dark:text-zinc-400">
                       {editingFlag.patientEmail}
                     </p>
@@ -466,12 +603,16 @@ export default function PatientFlagging(): JSX.Element {
               <div className="space-y-2">
                 <label className="text-sm font-medium">Urgency Level</label>
                 <div className="flex gap-2">
-                  {(["low", "medium", "high"] as const).map((level) => (
+                  {(['low', 'medium', 'high'] as const).map((level) => (
                     <Button
                       key={level}
-                      variant={editingFlag.urgency === level ? "default" : "outline"}
+                      variant={
+                        editingFlag.urgency === level ? 'default' : 'outline'
+                      }
                       size="sm"
-                      onClick={() => setEditingFlag({ ...editingFlag, urgency: level })}
+                      onClick={() =>
+                        setEditingFlag({ ...editingFlag, urgency: level })
+                      }
                       className="capitalize"
                     >
                       {getUrgencyIcon(level)}
@@ -505,10 +646,10 @@ export default function PatientFlagging(): JSX.Element {
                 </Button>
                 <Button
                   onClick={handleUpdateFlag}
-                  disabled={!editingFlag.notes.trim()}
+                  disabled={!editingFlag.notes.trim() || isUpdatingPatient}
                   className="bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white dark:text-white"
                 >
-                  Update Flag
+                  {isUpdatingPatient ? 'Updating...' : 'Update Flag'}
                 </Button>
               </div>
             </CardContent>
@@ -516,5 +657,5 @@ export default function PatientFlagging(): JSX.Element {
         </div>
       )}
     </div>
-  )
+  );
 }
