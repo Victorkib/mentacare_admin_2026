@@ -14,7 +14,7 @@ import {
   Menu,
 } from 'lucide-react';
 import SidebarLinkGroup from './SidebarLinkGroup';
-import Logo from '../../images/logo/mental-health.png';
+import Logo from '../../images/mentaCareLogo.png';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../../redux/store';
 
@@ -299,9 +299,8 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
       <div className="flex items-center justify-between gap-2 px-6 py-5.5 lg:py-6.5">
         <div className="flex items-center gap-2">
           <NavLink to="/">
-            <img src={Logo || '/placeholder.svg'} alt="Logo" />
+            <img src={Logo || '/placeholder.svg'} alt="Logo" className='h-20 w-auto'/>
           </NavLink>
-          <span className="text-2xl font-large text-white">Menta Care</span>
         </div>
         <button
           ref={trigger}
@@ -316,7 +315,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
 
       {/* Sidebar Menu */}
       <div className="no-scrollbar flex flex-col overflow-y-auto duration-300 ease-linear">
-        <nav className="mt-5 py-4 px-4 lg:mt-9 lg:px-6">
+        <nav className="mt-5 py-4 px-4 lg:-mt-9 lg:px-6">
           {menuSections.map((section, index) => (
             <MenuSectionComponent key={index} section={section} />
           ))}

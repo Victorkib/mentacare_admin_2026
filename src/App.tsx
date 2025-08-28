@@ -64,7 +64,7 @@ function App() {
           path="/auth/signin"
           element={
             <>
-              <PageTitle title="Signin | SerenityAI " />
+              <PageTitle title="Signin | MentaCare " />
               <SignIn />
             </>
           }
@@ -75,7 +75,7 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={['super_admin']}>
               <>
-                <PageTitle title="Admin Settings | SerenityAI" />
+                <PageTitle title="Admin Settings | MentaCare" />
                 <AdminSettings />
               </>
             </ProtectedRoute>
@@ -89,7 +89,7 @@ function App() {
               allowedRoles={['super_admin', 'admin', 'therapist']}
             >
               <>
-                <PageTitle title="Profile | SerenityAI " />
+                <PageTitle title="Profile | MentaCare " />
                 <Profile />
               </>
             </ProtectedRoute>
@@ -103,7 +103,7 @@ function App() {
               allowedRoles={['super_admin', 'admin', 'therapist']}
             >
               <>
-                <PageTitle title="Serenity Care Dashboard" />
+                <PageTitle title="Menta Care Dashboard" />
                 <Dashboard />
               </>
             </ProtectedRoute>
@@ -270,7 +270,7 @@ function App() {
               allowedRoles={['super_admin', 'admin', 'therapist']}
             >
               <>
-                <PageTitle title="Calendar | SerenityAI" />
+                <PageTitle title="Calendar | MentaCare" />
                 <Calendar />
               </>
             </ProtectedRoute>
@@ -281,7 +281,7 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
               <>
-                <PageTitle title="Settings | SerenityAI " />
+                <PageTitle title="Settings | MentaCare " />
                 <Settings />
               </>
             </ProtectedRoute>
