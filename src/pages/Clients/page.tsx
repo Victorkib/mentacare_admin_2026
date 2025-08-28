@@ -92,12 +92,12 @@ const getData = (): ClientProfile[] => {
   
     return (
       <>
-      <PageTitle title="Clients | Serenity Care Dashboard" />
+      <PageTitle title="Clients | Menta Care Dashboard" />
       <div className="container mx-auto py-10 space-y-6">
         <header className="space-y-1">
           <h1 className="text-3xl font-bold tracking-tight">Patient Directory</h1>
           <p className="text-muted-foreground">
-            Search, filter, and manage all registered clients of Serenity Care. You can
+            Search, filter, and manage all registered clients of Menta Care. You can
             view subscription status, therapist assignments, and key registration info.
           </p>
         </header>

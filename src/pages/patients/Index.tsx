@@ -1029,7 +1029,7 @@ const PatientsPage = () => {
 
   return (
     <>
-      <PageTitle title="Patients | Serenity Care Dashboard" />
+      <PageTitle title="Patients | Menta Care Dashboard" />
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-gray-800 transition-colors duration-300">
         <div className="container mx-auto py-6 space-y-8">
           {/* Enhanced Header with Theme Support */}

@@ -127,7 +127,7 @@ const getData = (): Professional[] => {
   
     return (
       <>
-        <PageTitle title="Professionals | Serenity Care Dashboard" />
+        <PageTitle title="Professionals | Menta Care Dashboard" />
         <div className="container mx-auto py-10">
           <DataTable columns={columns} data={data} />
         </div>

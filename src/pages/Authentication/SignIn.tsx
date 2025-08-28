@@ -6,8 +6,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, Link } from 'react-router-dom';
 import { setCredentials } from '../../features/auth/authSlice'; // Adjust path as needed
 import type { RootState } from '../../redux/store'; // Adjust path as needed
-import Logo from '../../images/logo/logo.svg';
-import LogoDark from '../../images/logo/logo-dark.svg';
+import Logo from '../../images/mentaCareLogo.png';
 import Breadcrumb from '@/components/Breadcrumbs/Breadcrumb';
 import { useLoginAdminMutation } from '@/services/api';
 
@@ -50,18 +49,18 @@ const SignIn: React.FC = () => {
               <Link className="mb-5.5 inline-block" to="/">
                 <img
                   className="hidden dark:block"
-                  src={Logo || '/placeholder.svg'}
+                  src={Logo}
                   alt="Logo"
                 />
                 <img
                   className="dark:hidden"
-                  src={LogoDark || '/placeholder.svg'}
+                  src={Logo || '/placeholder.svg'}
                   alt="Logo"
                 />
               </Link>
 
               <p className="2xl:px-20">
-                Your mental health administration made easy with Serenity AI.
+                Your mental health administration made easy with MentaCare.
               </p>
 
               <span className="mt-15 inline-block">
