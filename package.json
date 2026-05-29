@@ -1,0 +1,32 @@
+{
+  "name": "mentacare-admin-backend",
+  "version": "2.0.0",
+  "main": "server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "nodemon server.js",
+    "build": "npm install",
+    "start": "node server.js",
+    "seed": "node ./seeders/adminSeed.js",
+    "parity:run": "node ./scripts/parityCheck.js",
+    "backfill:run": "node ./scripts/backfillToSupabase.js"
+  },
+  "keywords": ["mentacare", "admin", "firebase", "firestore"],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+    "description": "MentaCare Admin Panel Backend — API + Supabase (reads); Firestore optional for legacy writes outside migrated domains",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.8",
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.0",
+    "express": "^5.1.0",
+    "firebase-admin": "^13.4.0",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.0"
+  }
+}
