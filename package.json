@@ -15,7 +15,7 @@
   "author": "",
   "license": "ISC",
   "type": "module",
-    "description": "MentaCare Admin Panel Backend — API + Supabase (reads); Firestore optional for legacy writes outside migrated domains",
+  "description": "MentaCare Admin Panel Backend — API + Supabase (reads); Firestore optional for legacy writes outside migrated domains",
   "dependencies": {
     "@supabase/supabase-js": "^2.49.8",
     "bcryptjs": "^3.0.2",

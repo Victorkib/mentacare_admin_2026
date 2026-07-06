@@ -1,11 +1,20 @@
 /**
- * Default bootstrap admin — same profile used by `seeders/adminSeed.js`.
- * Change before production; keep in sync with seed script output.
+ * Bootstrap admin profile for `npm run seed`.
+ * Password must come from env — never hardcode credentials in source.
  */
-export const DEFAULT_ADMIN = {
-  name: 'Super Admin',
-  email: 'admin@mentacare.co.ke',
-  password: 'Admin@123',
-  role: 'super_admin',
-  permissions: ['all'],
-};
+export function getDefaultAdminConfig() {
+  const password = process.env.DEFAULT_ADMIN_PASSWORD;
+  if (!password || password.trim() === '') {
+    throw new Error(
+      'DEFAULT_ADMIN_PASSWORD is required. Set a strong password in .env before running npm run seed.'
+    );
+  }
+
+  return {
+    name: process.env.DEFAULT_ADMIN_NAME || 'Super Admin',
+    email: process.env.DEFAULT_ADMIN_EMAIL || 'admin@mentacare.co.ke',
+    password,
+    role: 'super_admin',
+    permissions: ['all'],
+  };
+}

@@ -1,46 +1,48 @@
 /**
  * Seed the default super admin.
  *
- * - When Supabase is configured (`SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`), inserts into `public.admins`
- *   (same profile as `config/defaultAdmin.js`). No Firebase required for this path.
+ * - When Supabase is configured (`SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`), inserts into `public.admins`.
  * - Otherwise falls back to Firebase Firestore (requires full `FIREBASE_*` env).
+ *
+ * Requires `DEFAULT_ADMIN_PASSWORD` in .env — never hardcoded in source.
  *
  * Run: npm run seed
  */
 
 import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
-import { DEFAULT_ADMIN } from '../config/defaultAdmin.js';
+import { getDefaultAdminConfig } from '../config/defaultAdmin.js';
+import { getFirebaseServiceAccount } from '../config/firebaseCredentials.js';
 import { isSupabaseConfigured, supabase } from '../config/supabase.js';
 
 dotenv.config();
 
-async function seedSupabaseAdmin() {
+async function seedSupabaseAdmin(adminConfig) {
   const { data: existing, error: findError } = await supabase
     .from('admins')
     .select('id,email')
-    .eq('email', DEFAULT_ADMIN.email)
+    .eq('email', adminConfig.email)
     .maybeSingle();
 
   if (findError) throw findError;
   if (existing) {
     console.log('✅ Admin already exists in Supabase. Skipping seed.');
-    console.log(`   Email: ${DEFAULT_ADMIN.email}`);
+    console.log(`   Email: ${adminConfig.email}`);
     return;
   }
 
   const salt = await bcrypt.genSalt(10);
-  const hashedPassword = await bcrypt.hash(DEFAULT_ADMIN.password, salt);
+  const hashedPassword = await bcrypt.hash(adminConfig.password, salt);
   const now = new Date().toISOString();
 
   const { data, error } = await supabase
     .from('admins')
     .insert({
-      name: DEFAULT_ADMIN.name,
-      email: DEFAULT_ADMIN.email,
+      name: adminConfig.name,
+      email: adminConfig.email,
       password: hashedPassword,
-      role: DEFAULT_ADMIN.role,
-      permissions: DEFAULT_ADMIN.permissions,
+      role: adminConfig.role,
+      permissions: adminConfig.permissions,
       is_active: true,
       created_at: now,
       updated_at: now,
@@ -52,33 +54,19 @@ async function seedSupabaseAdmin() {
 
   console.log('✅ Super Admin created in Supabase.');
   console.log(`   ID: ${data.id}`);
-  console.log(`   Name: ${DEFAULT_ADMIN.name}`);
-  console.log(`   Email: ${DEFAULT_ADMIN.email}`);
-  console.log(`   Password: ${DEFAULT_ADMIN.password}`);
-  console.log(`   Role: ${DEFAULT_ADMIN.role}`);
-  console.log('\n⚠️  IMPORTANT: Change the default password immediately after first login!');
-  console.log('   Login at: http://localhost:5173/auth/signin');
+  console.log(`   Name: ${adminConfig.name}`);
+  console.log(`   Email: ${adminConfig.email}`);
+  console.log(`   Role: ${adminConfig.role}`);
+  console.log('\n⚠️  Change the admin password after first login.');
 }
 
-async function seedFirebaseAdmin() {
+async function seedFirebaseAdmin(adminConfig) {
   const { initializeApp, cert, getApps } = await import('firebase-admin/app');
   const { getFirestore } = await import('firebase-admin/firestore');
 
   if (getApps().length === 0) {
     initializeApp({
-      credential: cert({
-        type: process.env.FIREBASE_TYPE,
-        project_id: process.env.FIREBASE_PROJECT_ID,
-        private_key_id: process.env.FIREBASE_PRIVATE_KEY_ID,
-        private_key: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
-        client_email: process.env.FIREBASE_CLIENT_EMAIL,
-        client_id: process.env.FIREBASE_CLIENT_ID,
-        auth_uri: process.env.FIREBASE_AUTH_URI,
-        token_uri: process.env.FIREBASE_TOKEN_URI,
-        auth_provider_x509_cert_url: process.env.FIREBASE_AUTH_PROVIDER,
-        client_x509_cert_url: process.env.FIREBASE_CLIENT_CERT_URL,
-        universe_domain: process.env.FIREBASE_UNIVERSE_DOMAIN,
-      }),
+      credential: cert(getFirebaseServiceAccount()),
     });
   }
 
@@ -86,25 +74,25 @@ async function seedFirebaseAdmin() {
 
   const existingQuery = await db
     .collection('admins')
-    .where('email', '==', DEFAULT_ADMIN.email)
+    .where('email', '==', adminConfig.email)
     .limit(1)
     .get();
 
   if (!existingQuery.empty) {
     console.log('✅ Admin already exists in Firebase. Skipping seed.');
-    console.log(`   Email: ${DEFAULT_ADMIN.email}`);
+    console.log(`   Email: ${adminConfig.email}`);
     return;
   }
 
   const salt = await bcrypt.genSalt(10);
-  const hashedPassword = await bcrypt.hash(DEFAULT_ADMIN.password, salt);
+  const hashedPassword = await bcrypt.hash(adminConfig.password, salt);
   const now = new Date().toISOString();
   const adminData = {
-    name: DEFAULT_ADMIN.name,
-    email: DEFAULT_ADMIN.email,
+    name: adminConfig.name,
+    email: adminConfig.email,
     password: hashedPassword,
-    role: DEFAULT_ADMIN.role,
-    permissions: DEFAULT_ADMIN.permissions,
+    role: adminConfig.role,
+    permissions: adminConfig.permissions,
     createdAt: now,
     updatedAt: now,
   };
@@ -113,22 +101,22 @@ async function seedFirebaseAdmin() {
 
   console.log('✅ Super Admin created in Firebase.');
   console.log(`   ID: ${docRef.id}`);
-  console.log(`   Name: ${DEFAULT_ADMIN.name}`);
-  console.log(`   Email: ${DEFAULT_ADMIN.email}`);
-  console.log(`   Password: ${DEFAULT_ADMIN.password}`);
-  console.log(`   Role: ${DEFAULT_ADMIN.role}`);
-  console.log('\n⚠️  IMPORTANT: Change the default password immediately after first login!');
-  console.log('   Login at: http://localhost:5173/auth/signin');
+  console.log(`   Name: ${adminConfig.name}`);
+  console.log(`   Email: ${adminConfig.email}`);
+  console.log(`   Role: ${adminConfig.role}`);
+  console.log('\n⚠️  Change the admin password after first login.');
 }
 
 async function seedAdmin() {
   try {
+    const adminConfig = getDefaultAdminConfig();
+
     if (isSupabaseConfigured && supabase) {
-      await seedSupabaseAdmin();
+      await seedSupabaseAdmin(adminConfig);
       process.exit(0);
     }
 
-    await seedFirebaseAdmin();
+    await seedFirebaseAdmin(adminConfig);
     process.exit(0);
   } catch (error) {
     console.error('❌ Error seeding admin:', error.message);

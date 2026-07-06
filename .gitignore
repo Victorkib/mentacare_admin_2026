@@ -3,6 +3,7 @@
 # dependencies
 /node_modules
 
+# Firebase service account key files (use env vars instead)
 mentacare-kenya-firebase-adminsdk-fbsvc-b1b21d3397.json
 info.txt
 config/serviceAccountKey.json
@@ -20,8 +21,11 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files
-.env*
+# env files — keep .env.example committable
+.env
+.env.*
+!.env.example
+env
 
 # vercel
 .vercel
